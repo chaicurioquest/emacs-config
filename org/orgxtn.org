@@ -86,6 +86,19 @@ General Org-mode variables, functions, hooks, and templates that are not tightly
 (setq org-cycle-open-archived-trees nil)         ; never auto-open
 #+END_SRC
 
+** ACTIVE Org-Attach (shared by roam and general notes)
+All attachments live in one UUID-based folder under the notes root, so entries can move between files and ~roam/~ without breaking links.
+
+#+BEGIN_SRC emacs-lisp
+;; ── Org-Attach: shared by roam and general notes (UUID-based) ──
+(setq org-attach-id-dir (expand-file-name "attachments/" my/notes-root-dir))
+(unless (file-directory-p org-attach-id-dir)
+  (make-directory org-attach-id-dir t))
+(setq org-attach-use-inheritance t)
+(setq org-attach-auto-tag nil)
+(setq org-attach-store-link-p 'attach)
+#+END_SRC
+
 ** ACTIVE Smart Org + PDF vertical preview
 #+BEGIN_SRC emacs-lisp
 ;; ✏️ CHANGE: look in build/ first, then alongside .org file
@@ -110,8 +123,15 @@ General Org-mode variables, functions, hooks, and templates that are not tightly
 ;; enable auto-revert when entering org buffers
 (add-hook 'org-mode-hook (lambda () (auto-revert-mode 1)))
 
+;; Export defaults shared by all backends (LaTeX, HTML, Hugo, ...)
+(setq org-export-with-smart-quotes t)
+
 ;; Prevent org files exporting tags
 (setq org-export-with-tags nil)
+
+;; Subscripts only with braces: a_b stays literal, a_{b} is a subscript.
+(setq org-use-sub-superscripts '{}
+      org-export-with-sub-superscripts '{})
 
 ;; prefer file-notify (less polling) when available
 (setq auto-revert-use-notify t)

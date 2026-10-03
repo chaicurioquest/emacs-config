@@ -676,6 +676,35 @@ Requires scrot (already installed per config). Draw rectangle over PDF region."
 (defvar my/piper-bin   (expand-file-name "~/.local/venv/piper/bin/piper"))
 (defvar my/piper-model (expand-file-name "~/.local/share/piper-voices/en_US-ryan-high.onnx"))
 
+;; ── Normalize PDF-extracted text before Piper ──
+;; Piper reads stdin line by line and synthesizes each line separately,
+;; so hard-wrapped PDF lines cause mid-sentence pauses.
+
+(defconst my/pdf-tts-char-fixes
+  '(("\uFB00" . "ff")      ; ﬀ
+    ("\uFB01" . "fi")      ; ﬁ
+    ("\uFB02" . "fl")      ; ﬂ
+    ("\uFB03" . "ffi")     ; ﬃ
+    ("\uFB04" . "ffl")     ; ﬄ
+    ("\u00AD" . "")        ; soft hyphen
+    ("\u00A0" . " ")       ; non-breaking space
+    ("\u0001" . "-"))      ; font artifact seen in "p-n junction"
+  "Replacements for known PDF extraction artifacts.
+Add further (FROM . TO) pairs here if another PDF stalls on a glyph.")
+
+(defun my/pdf-tts-normalize-text (text)
+  "Normalize PDF-extracted TEXT into one continuous line for Piper."
+  ;; 1. Known glyph/encoding artifacts.
+  (dolist (pair my/pdf-tts-char-fixes)
+    (setq text (replace-regexp-in-string (car pair) (cdr pair) text t t)))
+  ;; 2. Other control characters -> space (TAB and newline are kept).
+  (setq text (replace-regexp-in-string "[\x00-\x08\x0B-\x1F\x7F]" " " text))
+  ;; 3. Rejoin words hyphenated across a line wrap: "unbal-\nanced" -> "unbalanced".
+  (setq text (replace-regexp-in-string
+              "\\([[:alpha:]]\\)-[ \t]*\n[ \t]*\\([[:lower:]]\\)" "\\1\\2" text))
+  ;; 4. Collapse all remaining whitespace (line breaks are layout, not sentences).
+  (string-trim (replace-regexp-in-string "[[:space:]]+" " " text)))
+
 (defun my/piper-speak (text)
   "Speak TEXT via Piper TTS, stopping any current speech first."
   (ignore-errors (kill-process (get-process "tts")))
@@ -687,17 +716,22 @@ Requires scrot (already installed per config). Draw rectangle over PDF region."
               (shell-quote-argument my/piper-bin)
               (shell-quote-argument my/piper-model)))))
 
+;; ── Changed: pass text through the normalizer ──
 (defun my/speak-pdf-region ()
   "Read selected PDF region aloud."
   (interactive)
   (if (pdf-view-active-region-p)
-      (my/piper-speak (mapconcat #'identity (pdf-view-active-region-text) " "))
+      (my/piper-speak
+       (my/pdf-tts-normalize-text
+        (mapconcat #'identity (pdf-view-active-region-text) " ")))
     (message "No text selected!")))
 
 (defun my/speak-pdf-page ()
   "Read current PDF page aloud."
   (interactive)
-  (my/piper-speak (pdf-info-gettext (pdf-view-current-page) '(0 0 1 1))))
+  (my/piper-speak
+   (my/pdf-tts-normalize-text
+    (pdf-info-gettext (pdf-view-current-page) '(0 0 1 1)))))
 
 (defun my/speak-stop ()
   "Stop speech."

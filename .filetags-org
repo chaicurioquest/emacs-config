@@ -3,6 +3,7 @@ fleeting
 permanent 
 idea 
 zettel
+
 # Knowledge domains
 vlsi 
 digital
@@ -11,20 +12,27 @@ fpga
 quantum 
 latex 
 emacs
+
 # Academic references
 reference 
 cite 
 phd 
 masters
+
 # Output types
 simulation
 writing 
 publish 
 blog
+
 # Teaching/learning
 talk 
 workshop 
 fdp
+
 # Meta (only used in org-roam)
 untagged 
 archived
+
+# General
+mindful

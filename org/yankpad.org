@@ -5,17 +5,11 @@
 
 ** General
 
-*** hello
-:PROPERTIES:
-:yankpad-trigger: hello
-:END:
+*** hello: Greeting
 
 Hello, ${1:Name}! Welcome to Yankpad!
 
-*** latexp
-:PROPERTIES:
-:yankpad-trigger: latexp
-:END:
+*** latexp: LaTeX export block
 
 #+BEGIN_EXPORT latex
 ;; org to latex export
@@ -23,10 +17,7 @@ Hello, ${1:Name}! Welcome to Yankpad!
 
 ** Scripting
 
-*** tcl
-:PROPERTIES:
-:yankpad-trigger: tcl
-:END:
+*** tcl: Tcl proc
 
 #+BEGIN_SRC tcl
 proc ${1:name} {${2:args}} {
@@ -35,28 +26,19 @@ proc ${1:name} {${2:args}} {
 }
 #+END_SRC
 
-*** verilog
-:PROPERTIES:
-:yankpad-trigger: vlog
-:END:
+*** vlog: Verilog block
 
 #+BEGIN_SRC verilog
 ${1:}
 #+END_SRC
 
-*** linux
-:PROPERTIES:
-:yankpad-trigger: linux
-:END:
+*** linux: Bash block
 
 #+BEGIN_SRC bash
 # bash shell commands.
 #+END_SRC
 
-*** pyth
-:PROPERTIES:
-:yankpad-trigger: pyth
-:END:
+*** pyth: Python function
 
 #+BEGIN_SRC python
 def ${1:func_name}(${2:args}):
@@ -64,10 +46,7 @@ def ${1:func_name}(${2:args}):
     ${4:pass}
 #+END_SRC
 
-*** spice
-:PROPERTIES:
-:yankpad-trigger: spice
-:END:
+*** spice: SPICE netlist
 
 #+BEGIN_SRC spice
 V1 in 0 DC ${2:5}
@@ -78,77 +57,110 @@ C1 out 0 ${4:1u}
 
 ** Tasks
 
-*** meet
+*** meet: Meeting note :src:
+
+#+BEGIN_SRC org
+\* Meeting `(format-time-string "%Y-%m-%d")` :meeting:${1:college}:
 :PROPERTIES:
-:yankpad-trigger: meet
+:ID: `(org-id-new)`
+:CREATED: [`(format-time-string "%Y-%m-%d %a %H:%M")`]
+:LOCATION: ${2:Location}
+:ATTENDEES: ${3:Attendees}
 :END:
 
-  * Meeting %<%Y-%m-%d> :meeting:${1:Tags}:
-  :PROPERTIES:
-  :ID: %(org-id-new)
-  :CREATED: [%<%Y-%m-%d %a %H:%M>]
-  :END:
-  
-  ** Attendees
-  ${2:Attendees}
-  
-  ** Agenda
-  ${3:Agenda}
-  
-  ** Notes
-  ${4:Discussion Points}
+\** Agenda
+- [ ] ${4:Agenda item}
 
-*** todo
+\** Notes
+${5:Discussion Points}
+
+\** Action Items
+\*** TODO ${6:Action}
+$0
+#+END_SRC
+
+*** event: Workshop / training :src:
+
+*** event: Workshop / training :src:
+
+#+BEGIN_SRC org
+\* ${1:Event title} :event:${2:workshop}:
 :PROPERTIES:
-:yankpad-trigger: todo
+:ID: `(org-id-new)`
+:CREATED: [`(format-time-string "%Y-%m-%d %a %H:%M")`]
+:LOCATION: ${3:Venue}
+:ROLE: ${4:attended}
+:ORGANIZER: ${5:Organizer}
+:SPEAKER: ${6:Speaker, designation}
+:END:
+<${7:2026-10-10 Sat 10:00-12:30}>
+
+\** Summary
+${8:Two or three sentences in your own words}
+
+\** Key takeaways
+- ${9:Takeaway}
+
+\** Points as reported
+${10:Speaker's points; mark unverified claims}
+
+\** Reflections
+${11:What I think and how it connects}
+
+\** Linked notes
+
+\** Follow-ups
+\*** TODO ${12:Follow-up}
+$0
+#+END_SRC
+
+*** todo: Task :src:
+
+#+BEGIN_SRC org
+\* TODO ${1:Task Title} :task:${2:Tags}:
+DEADLINE: <`(format-time-string "%Y-%m-%d %a")`>
+:PROPERTIES:
+:ID: `(org-id-new)`
+:CREATED: [`(format-time-string "%Y-%m-%d %a %H:%M")`]
 :END:
 
-  * TODO ${1:Task Title} :task:${2:Tags}:
-  :PROPERTIES:
-  :ID: %(org-id-new)
-  :CREATED: [%(format-time-string "%Y-%m-%d %a %H:%M")]
-  :END:
-  
-  DEADLINE: <%<%Y-%m-%d>>
-  ${3:Task details}
+${3:Task details}$0
+#+END_SRC
 
-*** web
+*** web: Web clip :src:
+
+#+BEGIN_SRC org
+\* ${1:Title} :web:${4:ai}:
 :PROPERTIES:
-:yankpad-trigger: web
+:URL: ${2:https://example.com/...}
+:CREATED: `(format-time-string "[%Y-%m-%d %a]")`
+:SOURCE: ${3:ChatGPT}
+:ID: `(org-id-new)`
 :END:
 
-  * ${1:Title}
-  :PROPERTIES:
-  :URL: ${2:https://example.com/...}
-  :TIMESTAMP: %(format-time-string "[%Y-%m-%d %a]")
-  :SOURCE: ${3:ChatGPT}
-  :TAGS: ${4:web,ai}
-  :ID: %(org-id-new)
-  :END:
-  
-  #+BEGIN_QUOTE
-  $0
-  #+END_QUOTE
+#+BEGIN_QUOTE
+$0
+#+END_QUOTE
+#+END_SRC
 
-*** handwrn
+*** handwrn: Handwritten note :src:
+
+#+BEGIN_SRC org
+\* ${1:Note Title} :handwritten:${2:Tags}:
 :PROPERTIES:
-:yankpad-trigger: handwrn
+:ID: `(org-id-new)`
+:NOTER_DOCUMENT: attachment:${3:note.pdf}
 :END:
 
-  * ${1:Note Title} :handwritten:${2:Tags}:
-  :PROPERTIES:
-  :ID: %(org-id-new)
-  :NOTER_DOCUMENT: attachment:${3:note.pdf}
-  :END:
-  
-  #+CAPTION: Handwritten ${4:Diagram}
-  #+ATTR_ORG: :width 500
-  [[attachment:${5:image.png}]]
-  
-  ** OCR'd Text
-  #+BEGIN_QUOTE
-  ${6:Insert OCR here}
-  #+END_QUOTE
-  
-  ** Annotations
-  ${7:Notes}
+#+CAPTION: Handwritten ${4:Diagram}
+#+ATTR_ORG: :width 500
+[[attachment:${5:image.png}]]
+
+\** OCR'd Text
+#+BEGIN_QUOTE
+${6:Insert OCR here}
+#+END_QUOTE
+
+\** Annotations
+${7:Notes}$0
+#+END_SRC
