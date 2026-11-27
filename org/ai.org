@@ -1,0 +1,83 @@
+#+TITLE: Local AI (Ollama + gptel)
+#+TODO: ACTIVE | CANCELLED
+#+STARTUP: indent
+#+PROPERTY: header-args:emacs-lisp :tangle yes
+#+DATE: 2026-11-27
+
+* Purpose
+Local-only LLM chat inside Emacs/Org. Ollama is installed in =/wspace/src/ollama= and run as the user, on demand (no system service). No cloud keys are configured here. Cloud tools (Claude/ChatGPT/Perplexity) are used by hand in a browser, see the brainstorm loop in the notes.
+
+Rules:
+- Never put NDA / PDK-derived text in a prompt, even to the local model, unless the NDA allows it.
+- Keep NDA material outside =/wspace/org/= (ripgrep, agenda and any future search index scan that tree).
+- Remove everything: delete this file and its line in config.org (two lists), then =rm -r /wspace/src/ollama=.
+
+| Key       | Command            | Notes                                     |
+|-----------+--------------------+-------------------------------------------|
+| C-c A r   | my/ollama-start    | Start local server (127.0.0.1:11434 only) |
+| C-c A k   | my/ollama-stop     | Stop local server                         |
+| C-c A a   | gptel              | Open a chat buffer                        |
+| C-c A s   | gptel-send         | Send region / buffer up to point          |
+| C-c A m   | gptel-menu         | Options (model, scope, system prompt)     |
+
+* Ollama server (user process)
+#+BEGIN_SRC emacs-lisp
+(defvar my/ollama-dir "/wspace/src/ollama/"
+  "Install directory of the user-level Ollama (bin/, lib/, models/).")
+
+(defun my/ollama-running-p ()
+  "Non-nil if the local Ollama server answers on 127.0.0.1:11434."
+  (condition-case nil
+      (progn (delete-process (open-network-stream "ollama-probe" nil "127.0.0.1" 11434)) t)
+    (error nil)))
+
+(defun my/ollama-start ()
+  "Start the local Ollama server on 127.0.0.1 unless it is already running."
+  (interactive)
+  (if (my/ollama-running-p)
+      (message "Ollama already running")
+    (let ((process-environment
+           (append (list (concat "OLLAMA_MODELS=" my/ollama-dir "models")
+                         "OLLAMA_HOST=127.0.0.1:11434")
+                   process-environment)))
+      (start-process "ollama" "*ollama*"
+                     (expand-file-name "bin/ollama" my/ollama-dir) "serve")
+      (message "Ollama starting..."))))
+
+(defun my/ollama-stop ()
+  "Stop the Ollama server started from Emacs."
+  (interactive)
+  (if (get-process "ollama")
+      (progn (delete-process "ollama") (message "Ollama stopped"))
+    (message "No Emacs-started Ollama process (use: pkill -x ollama)")))
+#+END_SRC
+
+* gptel with local backend only
+Thinking is disabled (=think false=) for speed; qwen3:8b answers in seconds instead of about a minute on CPU.
+#+BEGIN_SRC emacs-lisp
+(use-package gptel
+  :straight t
+  :defer t
+  :commands (gptel gptel-send gptel-menu)
+  :config
+  (setq gptel-default-mode 'org-mode
+        gptel-backend (gptel-make-ollama "Local"
+                        :host "localhost:11434"
+                        :stream t
+                        :models '(qwen3:8b)
+                        :request-params '(:think :json-false))
+        gptel-model 'qwen3:8b))
+#+END_SRC
+
+* Keybindings (C-c A prefix, unused elsewhere in this config)
+#+BEGIN_SRC emacs-lisp
+(defvar my/ai-map (make-sparse-keymap) "Prefix C-c A → local AI.")
+(global-set-key (kbd "C-c A") my/ai-map)
+(define-key my/ai-map (kbd "r") #'my/ollama-start)
+(define-key my/ai-map (kbd "k") #'my/ollama-stop)
+(define-key my/ai-map (kbd "a") #'gptel)
+(define-key my/ai-map (kbd "s") #'gptel-send)
+(define-key my/ai-map (kbd "m") #'gptel-menu)
+
+(provide 'ai)
+#+END_SRC
