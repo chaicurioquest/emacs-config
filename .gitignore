@@ -21,6 +21,13 @@
 !snippets/org-mode/
 !snippets/org-mode/*
 
+# straight.el lockfile (reproducible package versions)
+!straight/
+straight/*
+!straight/versions/
+straight/versions/*
+!straight/versions/default.el
+
 # Source extras if any
 !src/
 !src/*

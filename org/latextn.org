@@ -143,7 +143,7 @@ Scans the buffer for existing #+name: lines with the prefix and a numeric suffix
       '("aux" "blg" "fdb_latexmk" "fls" "out" "toc"))        
 
 ;; Use minted (Pygments) for syntax-highlighted source blocks in LaTeX/PDF export
-(setq org-latex-listings 'minted)
+(setq org-latex-src-block-backend 'minted)
 
 ;; minted language name overrides for LaTeX/PDF export
 (with-eval-after-load 'ox-latex

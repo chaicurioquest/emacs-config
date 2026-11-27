@@ -20,42 +20,70 @@
            (executable-find "mu")
            (boundp 'my-maildir))
 
-;; Set core vars EARLY — before mu4e load/validation/timers
-  (setq mu4e-maildir                my-maildir
-        mu4e-mu-home                "/wspace/src/org/mu"
-        mu4e-create-maildir-if-needed nil
-        mu4e-get-mail-command       "mbsync gmail-main"
+  ;; Maildir root is NOT set here: mu4e >= 1.3.8 reads it from the mu store
+  ;; (`mu4e-root-maildir'). Layout under it: /main/... and /inbox/...
+  (setq mu4e-mu-home                "/wspace/src/org/mu"
+        mu4e-get-mail-command       "mbsync gmail-main gmail-inbox"
         mu4e-update-interval        300
+        ;; rename files on move so mbsync UIDs don't clash
+        mu4e-change-filenames-when-moving t
         mu4e-headers-auto-update    nil
-        mu4e-view-prefer-html       t
-        mu4e-headers-include-related t
-        mu4e-view-show-images       t
-        mu4e-inbox-folder           "/INBOX")
+        mu4e-search-include-related t)
 
-  (message "mail.el: mu4e-maildir set to %s" mu4e-maildir)
-
+  (message "mail.el: mu4e-mu-home set to %s (maildir root %s)" mu4e-mu-home my-maildir))
 #+END_SRC
 
 #+BEGIN_SRC emacs-lisp
-(use-package mu4e
+(when (and (eq my-device 'laptop) (executable-find "mu") (boundp 'my-maildir) (boundp 'my-mail-main))
+  (use-package mu4e
     :straight nil
     :config
-    (setq mu4e-sent-folder   "/[Gmail]/Sent Mail"
-          mu4e-drafts-folder "/[Gmail]/Drafts"
-          mu4e-trash-folder  "/[Gmail]/Bin"
-          mu4e-maildir-shortcuts
-          '(("/INBOX"              . ?i)
-            ("/[Gmail]/Sent Mail"  . ?s)
-            ("/[Gmail]/Bin"        . ?t)
-            ("/[Gmail]/Drafts"     . ?d)))
+    (setq mu4e-context-policy         'pick-first
+          mu4e-compose-context-policy 'ask
+          mu4e-contexts
+          (list
+           (make-mu4e-context
+            :name "main"
+            :match-func (lambda (msg)
+                          (when msg
+                            (string-prefix-p "/main/" (mu4e-message-field msg :maildir))))
+            :vars `((user-mail-address . ,my-mail-main)
+                    (mu4e-sent-folder   . "/main/[Gmail]/Sent Mail")
+                    (mu4e-drafts-folder . "/main/[Gmail]/Drafts")
+                    (mu4e-trash-folder  . "/main/[Gmail]/Bin")
+                    (mu4e-maildir-shortcuts
+                     . (("/main/Inbox"             . ?i)
+                        ("/main/[Gmail]/Sent Mail" . ?s)
+                        ("/main/[Gmail]/Bin"       . ?t)
+                        ("/main/[Gmail]/Drafts"    . ?d)))))
+           (make-mu4e-context
+            :name "inbox"
+            :match-func (lambda (msg)
+                          (when msg
+                            (string-prefix-p "/inbox/" (mu4e-message-field msg :maildir))))
+            :vars `((user-mail-address . ,my-mail-inbox)
+                    (mu4e-sent-folder   . "/inbox/[Gmail]/Sent Mail")
+                    (mu4e-drafts-folder . "/inbox/[Gmail]/Drafts")
+                    (mu4e-trash-folder  . "/inbox/[Gmail]/Trash")
+                    (mu4e-maildir-shortcuts
+                     . (("/inbox/Inbox"             . ?i)
+                        ("/inbox/[Gmail]/Sent Mail" . ?s)
+                        ("/inbox/[Gmail]/Trash"     . ?t)
+                        ("/inbox/[Gmail]/Drafts"    . ?d)))))))
 
-    ;; Mail sync is done by mu4e itself: `mbsync gmail-main` then index,
-    ;; every `mu4e-update-interval' seconds and on U (see early setq above).
-    )
+    (add-to-list 'mu4e-bookmarks
+                 '(:name "All inboxes"
+                   :query "maildir:/main/Inbox OR maildir:/inbox/Inbox"
+                   :key ?a))
+
+    ;; Mail sync is done by mu4e itself: `mbsync gmail-main gmail-inbox' then
+    ;; index, every `mu4e-update-interval' seconds and on U.
+    ))
 #+END_SRC
 
 #+BEGIN_SRC emacs-lisp
 ;; mu4e-org integration
+(when (and (eq my-device 'laptop) (executable-find "mu") (boundp 'my-maildir) (boundp 'my-mail-main))
   (use-package mu4e-org
     :defer t
     :after mu4e)
@@ -68,19 +96,27 @@
                   `(("m" "Email task (mu4e)" entry
                      (file+headline ,(expand-file-name "inbox.org" my/notes-root-dir) "Emails")
                      "* TODO [#A] %:subject :email:\n:PROPERTIES:\n:From: %:from\n:Message-ID: %:message-id\n:END:\nLink: [[mu4e:msgid:%:message-id][Open email]]\n%?\n"
-                     :empty-lines 1 :prepend t)))))
+                     :empty-lines 1 :prepend t))))))
 #+END_SRC
 
 #+BEGIN_SRC emacs-lisp
 ;; mu4e-alert — notifications for unread INBOX (laptop only)
+(when (and (eq my-device 'laptop) (executable-find "mu") (boundp 'my-maildir) (boundp 'my-mail-main))
   (use-package mu4e-alert
     :straight (:host github :repo "iqbalansari/mu4e-alert")
     :defer t
     :after mu4e
+    :init
+    ;; mu4e-alert (last upstream commit 2019) still uses mu4e's old private
+    ;; names; mu4e >= 1.10 renamed them. Without these aliases `mu4e-context-switch'
+    ;; fails with (void-variable mu4e~context-current).
+    (defvaralias 'mu4e~context-current 'mu4e--context-current)
+    (defvaralias 'mu4e~main-buffer-name 'mu4e-main-buffer-name)
     :config
     (mu4e-alert-enable-mode-line-display)
     (mu4e-alert-set-default-style 'libnotify)
-    (setq mu4e-alert-interesting-mail-query "maildir:/INBOX AND flag:unread"))
+    (setq mu4e-alert-interesting-mail-query
+          "(maildir:/main/Inbox OR maildir:/inbox/Inbox) AND flag:unread"))
 
   (with-eval-after-load 'org
     (defun my/mu4e-alert-enable ()
