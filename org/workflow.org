@@ -70,8 +70,8 @@ Reads only first 512 bytes per file — no full buffer visit."
             ((and (eq system-type 'darwin)  (executable-find "terminal-notifier")) 'osx-notifier)
             (t 'message)))
      (setq org-alert-interval 300
-           org-alert-notify-cutoff 15
-           org-alert-notify-after-event-cutoff 15))
+           org-alert-notify-cutoff 10
+           org-alert-notify-after-event-cutoff 5))
     ('tablet
      (setq alert-default-style (if (executable-find "termux-notification") 'termux 'message))
      (setq org-alert-interval 120

@@ -22,9 +22,10 @@
 
 ;; Set core vars EARLY — before mu4e load/validation/timers
   (setq mu4e-maildir                my-maildir
+        mu4e-mu-home                "/wspace/src/org/mu"
         mu4e-create-maildir-if-needed nil
-        mu4e-get-mail-command       "true"
-        mu4e-update-interval        0
+        mu4e-get-mail-command       "mbsync gmail-main"
+        mu4e-update-interval        300
         mu4e-headers-auto-update    nil
         mu4e-view-prefer-html       t
         mu4e-headers-include-related t
@@ -48,11 +49,9 @@
             ("/[Gmail]/Bin"        . ?t)
             ("/[Gmail]/Drafts"     . ?d)))
 
-    ;; Cancel refresh timer — using mbsync externally
-    (when (boundp 'mu4e~refresh-timer)
-      (cancel-timer mu4e~refresh-timer)
-      (setq mu4e~refresh-timer nil)
-      (message "mail.el: mu4e refresh timer disabled (using mbsync)")))
+    ;; Mail sync is done by mu4e itself: `mbsync gmail-main` then index,
+    ;; every `mu4e-update-interval' seconds and on U (see early setq above).
+    )
 #+END_SRC
 
 #+BEGIN_SRC emacs-lisp
@@ -87,8 +86,7 @@
     (defun my/mu4e-alert-enable ()
       "Enable mu4e-alert notifications on laptop only."
       (when (eq my-device 'laptop)
-        (require 'mu4e-alert)
-        (mu4e-alert-enable-notifications)))
+        (require 'mu4e-alert)))   ; mode-line unread count only; no desktop popups
     (add-hook 'after-init-hook #'my/mu4e-alert-enable))
 
 ;;; Outgoing mail via msmtp
