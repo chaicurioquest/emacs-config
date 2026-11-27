@@ -1,297 +1,190 @@
 # emacs-config
 
-Modular, literate Emacs configuration for **laptop (Ubuntu/Debian)** and
-**Android (Termux)**. Built around a structured IC-design and VLSI research
-workflow: PDF annotation, Zotero bibliography, Zettelkasten notes, and LaTeX
-export — all from Org mode.
+A personal, literate Emacs configuration for an IC-design / VLSI research
+workflow: Org notes (Zettelkasten with org-roam), PDF annotation, Zotero
+bibliography, LaTeX export, and an optional local AI assistant.
 
-**Emacs 30+ · Branch: `testing`**
+**Emacs 30+ · Linux laptop (primary) · Android/Termux (partial) · Day-to-day branch: `testing`**
 
----
-
-## What This Configuration Is
-
-This is not a starter kit. It is a personal, opinionated configuration for a
-specific research and writing workflow:
-
-- Reading and annotating technical PDFs (datasheets, papers, Vivado UGs) with `org-noter`
-- Maintaining a structured IC-design knowledge base in Org files
-- Writing and exporting LaTeX documents with bibliography, acronyms, and glossaries
-- Capturing and refiling notes, citations, and tasks across multiple devices
-
-If that matches your use case, this gives you a working baseline. The modular
-structure makes it easy to take only what you need.
+This is not a starter kit. It is opinionated and tied to my own directory
+layout. Take what is useful.
 
 ---
 
-## Repository Layout
+## What it does
+
+- Reads and annotates PDFs with `org-noter` (relative paths, portable between machines)
+- Keeps a linked notes base with `org-roam`; literature notes come from Zotero via `citar`
+- Exports Org to LaTeX/PDF with bibliography, acronyms and glossaries
+- Captures, refiles and schedules tasks across devices
+- Optional local LLM chat (Ollama + `gptel`) that never leaves `localhost`
+
+---
+
+## Layout
 
 ```
 ~/.emacs.d/
-├── config.org           # Master literate config — single source of truth
-├── config.el            # Tangled from config.org — do not edit directly
-├── device.el            # Device detection: laptop / termux / tablet / phone
-├── private.el           # Identity only (name, email, mu4e creds) — git-ignored
-├── early-init.el        # UI suppression + GC tuning — loads before packages
-│
-├── org/
-│   ├── keymaps.org      # All custom keybindings → keymaps.el
-│   ├── orgxtn.org       # Org extensions → orgxtn.el
-│   ├── notextn.org      # PDF/noter/Calibre extensions → notextn.el
-│   ├── roam.org         # Org-Roam setup → roam.el
-│   ├── filetags.org     # Tag taxonomy → filetags.el
-│   ├── workflow.org     # GTD / org-alert → workflow.el
-│   ├── latextn.org      # LaTeX/AUCTeX/CDLaTeX → latextn.el
-│   ├── engxtn.org       # Engineering extensions → engxtn.el
-│   ├── mail.org         # mu4e (laptop only) → mail.el
-│   └── inbox.org        # Capture landing zone (runtime, not config)
-│
-├── template/
-│   ├── generic-note.org   # Template for C-c c → [n] KB files
-│   ├── sidecar-note.org   # Template for C-c c → [s] sidecar files
-│   ├── roam-default.org   # Roam default capture template
-│   ├── roam-fleeting.org  # Fleeting note template
-│   ├── roam-permanent.org # Permanent note template
-│   ├── roam-journal.org   # Journal entry template
-│   ├── roam-dailies.org   # Daily note template
-│   └── roam-bib.org       # Literature note template (Citar integration)
-│
-└── latex/               # LaTeX support files for export
-    ├── setup-latex.org  # Shared #+SETUPFILE for all exportable Org files
-    ├── gen-acronyms.tex # Auto-generated — do not edit
-    └── tech-acronyms.tex# Auto-generated — do not edit
+├── init.el          # Bootstraps straight.el, tangles/loads config.org
+├── early-init.el    # GC tuning, package.el off, trusted-content (CVE-2024-53920)
+├── config.org       # Main literate config  → config.el (generated)
+├── device.el        # Auto-detects laptop / tablet / phone / generic
+├── private.el       # Name, e-mail, mail paths — git-ignored, optional
+├── org/             # Modules, each one tangles to its own .el
+│   ├── keymaps.org  # Prefix maps and global keys (reference table inside)
+│   ├── orgxtn.org   # Org, capture, refile, Babel
+│   ├── roam.org     # org-roam and capture templates
+│   ├── notextn.org  # PDF / org-noter / Calibre / TTS
+│   ├── filetags.org # Tag taxonomy
+│   ├── workflow.org # Agenda alerts (org-alert)
+│   ├── latextn.org  # LaTeX / AUCTeX / CDLaTeX
+│   ├── engxtn.org   # Engineering extensions
+│   ├── mail.org     # mu4e (laptop only)
+│   ├── ai.org       # Ollama + gptel (local AI)
+│   └── yankpad.org  # Snippets (yankpad file)
+├── template/        # Capture templates (roam-*.org, generic/sidecar notes)
+└── snippets/org-mode/  # YASnippet snippets
 ```
 
-> **Rule**: always edit `.org` source files, never the generated `.el` files
-> directly. Generated files are overwritten on the next tangle (`C-c t` / `C-c T`).
+Always edit the `.org` files. The `.el` files are generated and overwritten
+on the next tangle. The `.gitignore` is a whitelist (`*` then `!file`), so new
+files are not tracked until you add them there.
 
 ---
 
-## Prerequisites
+## Requirements
 
-| Requirement | Purpose | Install (Ubuntu/Debian) |
-|---|---|---|
-| Emacs 30+ | Core | `sudo apt install emacs` |
-| Git | straight.el package management | `sudo apt install git` |
-| Hunspell | Spell checking | `sudo apt install hunspell` |
-| TeX Live + latexmk | LaTeX/PDF export | `sudo apt install texlive-full latexmk` |
-| ripgrep (`rg`) | `C-c k` full-text search | `sudo apt install ripgrep` |
-| poppler-utils | Full-page PDF capture (`pdftoppm`) | `sudo apt install poppler-utils` |
-| Zotero + Better BibTeX | Bibliography (optional) | [zotero.org](https://www.zotero.org) |
-| Calibre | Book management, laptop only (optional) | `sudo apt install calibre` |
-| mbsync + msmtp | Email, laptop only (optional) | `sudo apt install isync msmtp` |
-| Piper TTS + aplay | PDF text-to-speech (optional) | see `notextn.el` for model paths |
+| Needed for | Package (Debian/Ubuntu) |
+|---|---|
+| Core | `emacs` (30+), `git` |
+| Spell check | `hunspell` (en_GB) |
+| Export to PDF | `texlive-full`, `latexmk` |
+| Search (`C-c k`) | `ripgrep` |
+| PDF page capture | `poppler-utils` |
+| Optional | Zotero + Better BibTeX, `calibre`, `isync` + `msmtp` (mail), Piper TTS (PDF read-aloud), `zstd` + Ollama (local AI) |
 
-Internet is required only for the **first run** (straight.el bootstraps
-packages). All subsequent startups are fully offline.
+Internet is needed on first start (straight.el clones packages) and when you
+add or update packages.
 
 ---
 
-## Installation
-
-### 1 — Clone
+## Install
 
 ```bash
 git clone https://github.com/chaicurioquest/emacs-config.git ~/.emacs.d
 cd ~/.emacs.d && git checkout testing
-```
-
-### 2 — Configure `device.el`
-
-`device.el` controls all device-specific paths. Edit it before starting Emacs:
-
-```elisp
-(defvar my-device-configs
-  (let ((table (make-hash-table :test 'equal)))
-    (puthash "your-laptop-hostname" 'laptop table)  ; get via M-: (system-name)
-    (puthash "termux"               'termux table)
-    table))
-
-(defvar my-device
-  (or (gethash system-name my-device-configs)
-      (if (string-match "termux" system-configuration) 'termux 'laptop)))
-
-(provide 'device)
-```
-
-Device-dependent paths set automatically from `my-device`:
-
-| Path variable | Laptop | Termux / tablet |
-|---|---|---|
-| `my/notes-root-dir` | `/wspace/org/` | `~/org/` |
-| `bib-path` | `<notes>/bib/references.bib` | same relative |
-| `org-roam-directory` | `<notes>/roam/` | same relative |
-| `my-citar-library-paths` | `/wspace/src/zotero-kbase/storage` | adjust |
-| `my-calibre-library-dir` | `/wspace/src/calibre-ebooks` | N/A |
-
-All paths are derived from `my/notes-root-dir` — change that one variable to
-relocate everything.
-
-### 3 — Create `private.el`
-
-Create `~/.emacs.d/private.el` (git-ignored). Contains only identity:
-
-```elisp
-(setq user-full-name  "Your Name"
-      user-mail-address "you@example.com")
-;; mu4e credentials go here too (laptop only)
-```
-
-If missing, Emacs starts cleanly with a warning — nothing breaks.
-
-### 4 — First Emacs Start
-
-```bash
 emacs
 ```
 
-straight.el bootstraps on first run (~2–5 minutes with internet). Watch
-`*Messages*` for:
+On first start, `init.el` tangles `config.org` and straight.el installs the
+packages. Then restart once so the `org/*.org` modules are tangled and loaded.
 
+Before relying on it, adapt the paths. They are set in `config.org`, not in
+`device.el`:
+
+| What | Where | Default (laptop) |
+|---|---|---|
+| Notes root (`my/notes-root-dir`) | `config.org` → "Set default directory per device" | `/wspace/org/` |
+| Roam directory | `config.org` | `<notes>/roam/` |
+| Bibliography (`bib-path`) | `config.org` | `<notes>/bib/references.bib` |
+| LaTeX setup file | `config.org` (`setupfile`) | `<notes>/latex/setup-latex.org` |
+| Glossary sources | notes root | `<notes>/glossary/{gen,tech}_acronyms.org` |
+
+`device.el` only detects the device: Termux tablet/phone via the `PREFIX`
+environment variable, otherwise `laptop` on Linux, macOS and Windows.
+
+`private.el` (optional, git-ignored) sets identity and mail paths:
+
+```elisp
+(setq user-full-name "Your Name"
+      user-mail-address "you@example.com")
 ```
-Device: laptop
-Default directory: /wspace/org/
-Tangled: org/keymaps.org → org/keymaps.el
-...
-```
 
-If `*Messages*` shows `my-device not set → defaulting to 'laptop`, your
-hostname is not in `device.el` — add it and restart.
-
-### 5 — Tangle the Config
-
-The `.el` files are generated from `.org` sources. Tangle once after cloning:
-
-```
-C-x C-f ~/.emacs.d/config.org   (open config.org)
-C-c T                            (tangle all modular files)
-```
-
-Then restart Emacs. Subsequent tangles are incremental — only files newer than
-their `.el` output are retangled.
-
-### 6 — Zotero Setup (Optional)
-
-1. Install [Zotero](https://www.zotero.org) + [Better BibTeX](https://retorque.re/zotero-better-bibtex/).
-2. Export library: **File → Export Library → Better BibLaTeX** → save to `bib-path`.
-3. Enable auto-export: **Preferences → Better BibTeX → Automatic Export → On Change**.
-4. PDFs stored in `my-citar-library-paths` (set in `device.el`).
+If it is missing, Emacs still starts.
 
 ---
 
-## Custom Keybinding Prefixes
+## Key bindings
 
-| Prefix | Domain |
+Full table: `org/keymaps.org`.
+
+| Key | Action |
 |---|---|
-| `C-c i` | Citations, PDF, org-noter, timestamps, refile, glossary |
-| `C-c r` | Org-Roam: notes, dailies, tags, graph, transclusion |
-| `C-c g` | Git: pull (`p`) and push (`u`) for Org repo |
-| `C-c f t` | Set filetags with completion |
-| `C-c m` | mu4e mail (laptop only) |
-| `C-c t` | Tangle current config file |
-| `C-c T` | Tangle all modular config files |
-| `C-c v` | Open corresponding PDF in vertical split |
-| `C-c a` | Org agenda |
-| `C-c c` | Org capture |
-| `C-c h` | Search headings across all agenda files |
-| `C-c k` | Full-text search with ripgrep |
-| `C-c b` | Switch buffer |
-| `C-c R` | Open recent file |
-| `C-c O` | Open recent `.org` file |
-| `M-o` | Jump to any window (ace-window) |
-| `C-x g` | Magit status |
-| `C-z` | Undo |
+| `C-c i …` | Citations, PDF, org-noter, timestamps, refile |
+| `C-c r …` | org-roam: find, insert, capture, dailies, tags, graph, DB rebuild |
+| `C-c A …` | Local AI: `r` start server, `k` stop, `a` chat, `s` send, `m` menu |
+| `C-c g p` / `u` | Pull / push the notes git repo |
+| `C-c c` / `C-c a` | Capture / agenda |
+| `C-c h` / `k` / `p` / `b` | Org headings / ripgrep / find file / buffers |
+| `C-c R` / `O` | Recent files / recent Org files |
+| `C-c f t` | Set file tags |
+| `C-c v` | PDF in vertical split |
+| `C-c t` / `C-c T` | Tangle `config.org` / tangle all modules |
+| `C-c m` | mu4e (laptop) |
+| `M-o`, `C-x g`, `C-z` | ace-window, Magit, undo |
 
 ---
 
-## Package Architecture
+## Main packages
 
-All packages are managed by [straight.el](https://github.com/raxod502/straight.el)
-with `use-package` for declaration. Packages load lazily (`:defer t`) or on
-hooks for fast startup.
+Managed with `use-package` + straight.el, loaded lazily where possible.
 
-| Package | Role |
-|---|---|
-| `org` (built-in) | Notes, tasks, export, Babel |
-| `org-roam` | Zettelkasten with backlinks, dailies, graph |
-| `citar` + `citar-org-roam` | Bibliography UI — Zotero ↔ Org |
-| `org-noter` + `org-noter-pdftools` | Synchronized PDF annotation |
-| `pdf-tools` | PDF rendering in Emacs |
-| `consult` + `vertico` + `orderless` | Completion and incremental search |
-| `embark` | Contextual actions on completions |
-| `magit` | Git interface |
-| `cdlatex` + `auctex` + `reftex` | LaTeX authoring in Org and `.tex` files |
-| `org-glossary` | Acronyms and glossaries for Org + LaTeX export |
-| `mu4e` + `mu4e-alert` | Email (laptop only) |
-| `calibredb` | Calibre book management (laptop only) |
-| `ace-window` | Label-based window switching (`M-o`) |
-| `winner-mode` (built-in) | Window layout undo/redo |
-| `flyspell` + `flyspell-correct` | Spell checking (`M-$`) |
-| `yasnippet` + `yankpad` | Snippet expansion in Org |
-| `org-transclusion` | Embed content from other Org nodes |
-| `org-roam-ui` | Interactive graph (laptop only) |
+`org`, `org-roam` (+ `org-roam-ui`), `citar` + `citar-org-roam`, `org-noter` +
+`org-pdftools`, `pdf-tools`, `vertico` + `orderless` + `consult` + `marginalia`
++ `embark`, `magit`, `auctex` + `cdlatex` + `reftex`, `org-glossary`,
+`org-transclusion`, `org-modern`, `org-appear`, `org-fragtog`, `yasnippet` +
+`yankpad`, `flyspell` + `flyspell-correct`, `org-alert`, `mu4e` (laptop),
+`calibredb` (laptop), `spice-mode`, `gptel`.
 
 ---
 
-## Important Design Decisions
+## Design notes
 
-**Tangle is incremental.** `my/tangle-if-needed` compares `.org` vs `.el`
-mtimestamps — only files that changed are retangled. `C-c T` is safe to run
-at any time.
-
-**Agenda file scanning is dynamic.** `my/update-agenda-files` scans
-`my/notes-root-dir` (top-level `.org` files) and `roam/` (recursive) on
-startup and after every Org save. Excluded dirs: `build`, `ltximg`, `images`,
-`.attachments`, `.autosaves`, `.backups`, `bib`, `latex`, `.git`. No hardcoded
-file list to maintain.
-
-**org-alert uses a timer, not `org-alert-enable`.** `(org-alert-enable)` opens
-every agenda file at startup — never use it. Use
-`run-with-timer interval interval #'org-alert-check` instead. Files opt in
-individually with `#+ALERT: yes` in the header.
-
-**Every PDF opens on the right.** `display-buffer-alist` routes all
-`pdf-view-mode` buffers to a right-side vertical split, regardless of how
-they are opened (link, `C-x C-f`, org-noter, Calibre, or export preview).
-
-**Glossary `.tex` files are auto-generated.** Edit only
-`glossary/gen_acronyms.org` and `glossary/tech_acronyms.org`. The `.tex` files
-in `latex/` regenerate automatically on `C-x C-s` via `my/org-glossary-sync-tex`.
-Duplicate keys between `* Acronyms` and `* Glossary` sections abort generation
-with a warning.
-
-**Org-noter uses relative paths.** `notextn.el` advises `org-noter--add-doc`
-to store `NOTER_DOCUMENT` as a relative path when the sidecar and PDF are in
-the same directory tree — making notes portable across machines.
+- **Tangling is incremental.** `my/tangle-if-needed` retangles a module only if its `.org` is newer than its `.el`. `C-c t` forces `config.org`; `C-c T` runs all modules.
+- **Agenda files are scanned, not listed.** `my/update-agenda-files` takes the notes root (top level) and `roam/` and skips `build`, `ltximg`, `images`, `bib`, `latex`, `.git` and similar.
+- **org-alert runs on a timer.** `org-alert-enable` opens every agenda file at startup, so it is not used. A file opts in with `#+ALERT: yes`.
+- **PDFs open in the right half.** `display-buffer-alist` routes document buffers there however they are opened.
+- **Glossary `.tex` files are generated** on save from the two `glossary/*.org` sources. Duplicate keys abort generation with a warning.
+- **Property drawers use UPPERCASE keys** (`:PROPERTIES:`, `:ID:`, `:ROAM_REFS:`). Literature notes carry `:ROAM_REFS: @citekey`, which is what registers the citation in org-roam v2. The `#+roam_refs:` keyword is not read by v2.
 
 ---
 
-## Device-Specific Features
+## Local AI (optional)
 
-| Feature | Laptop | Termux (Android) | Tablet |
-|---|---|---|---|
-| mu4e mail (`C-c m`) | ✓ | — | — |
-| Org-Roam graph UI (`C-c r g`) | ✓ | — | — |
-| Calibre integration (`C-c i b`) | ✓ | — | — |
-| Calibre auto-bib export | ✓ | — | — |
-| LaTeX/PDF export | ✓ | — | ✓ |
-| PDF annotation (org-noter) | ✓ | limited | ✓ |
-| Piper TTS (`C-c C-v s/p`) | ✓ | — | — |
-| Git sync (`C-c g u`) | ✓ | ✓ | ✓ |
+`org/ai.org` talks to a local [Ollama](https://ollama.com) server through
+`gptel`. No cloud keys are configured. Cloud tools are used by hand in a
+browser, and nothing is sent automatically.
+
+Setup used here (no root, no system service):
+
+1. Download `ollama-linux-amd64.tar.zst` from ollama.com and extract it to `/wspace/src/ollama/` (`bin/`, `lib/`).
+2. Put models in `/wspace/src/ollama/models/` (the config sets `OLLAMA_MODELS`).
+3. `ollama pull qwen3:8b`.
+4. In Emacs: `C-c A r` to start the server, `C-c A a` for a chat buffer, `C-c A s` to send, `C-c A k` to stop.
+
+The server listens on `127.0.0.1:11434` only. To use a different install
+path, change `my/ollama-dir` in `org/ai.org`.
+
+Honest limits: on CPU only, `qwen3:8b` produces about 7 tokens/s. It is good
+for summarizing your own notes and short definitions, but it is shaky on
+device-physics mechanisms. Check anything technical against a textbook.
+Do not put NDA or PDK-derived text into any model.
+
+To remove it: delete `org/ai.org` and its entry in the two module lists in
+`config.org`, then `rm -r /wspace/src/ollama`.
 
 ---
 
-## Customising This Config
+## Devices
 
-| Task | How |
-|---|---|
-| Add a capture template | Edit `org/orgxtn.org` → add to `org-capture-templates` → `C-c t` |
-| Add a Roam template | Edit `org/roam.org` → add to `org-roam-capture-templates` → `C-c t` |
-| Add a refile target | `M-x my-org-add-tag-target` on the target heading |
-| Add a note snippet | Edit `yankpad.org` in your notes root |
-| Change a keybinding | Edit `org/keymaps.org` → `C-c t` to retangle |
-| Add a new device | `(puthash "hostname" 'device-type table)` in `device.el` |
-| Add an acronym/glossary entry | Edit `glossary/gen_acronyms.org` or `glossary/tech_acronyms.org` |
+| Feature | Laptop | Tablet / phone (Termux) |
+|---|---|---|
+| Notes, org-roam, capture, agenda | ✓ | ✓ |
+| mu4e, org-roam-ui, Calibre, Piper TTS | ✓ | — |
+| PDF annotation, LaTeX export | ✓ | limited / untested |
+
+Termux and tablet support is partly untested. A known gap: some mobile tweaks
+in `config.org` test for a device name that `device.el` never returns.
 
 ---
 
@@ -299,31 +192,28 @@ the same directory tree — making notes portable across machines.
 
 | Symptom | Fix |
 |---|---|
-| `my-device not set → defaulting to 'laptop` | Add hostname to `device.el`; check `M-: (system-name)` |
-| Wrong notes path | Verify `M-: my/notes-root-dir`; fix `device.el` |
-| Packages not installed | `M-x straight-pull-all` |
-| Org-Roam DB errors | `C-c r s` (`my/org-roam-safe-rebuild`) |
-| LaTeX export fails | Check `texlive-full` and `latexmk` are installed |
-| Glossary `.tex` not updating | Check `*Messages*` for duplicate-key warning; fix `.org` source |
-| Alert fires at startup, opens files | Remove `(org-alert-enable)`; use timer pattern (see `workflow.org`) |
-| Emacs crashed, lock file prompt | `M-x recover-this-file`; press `s` at lock prompt |
-| Config change not taking effect | `C-c t` to retangle → `M-x load-file ~/.emacs.d/config.el` |
-| `*Messages*` full of `ORG-OPEN` traces | Uncommented diagnostic `advice-add` in `config.el` — re-comment it |
-| Debug device/path detection | `MY_DEBUG_DEVICE=1 emacs` |
+| Wrong notes path | `M-: my/notes-root-dir`, then fix `config.org` |
+| Config change not taking effect | `C-c t` (or `C-c T`), then restart Emacs |
+| org-roam DB errors or stale links | `C-c r s` (safe rebuild) |
+| Literature note not linked to its citekey | Add `:ROAM_REFS: @citekey` to its property drawer, then `C-c r s` |
+| LaTeX export fails | Check `texlive-full` and `latexmk` |
+| Glossary `.tex` not updating | Look for a duplicate-key warning in `*Messages*` |
+| `C-c A a` gets no answer | `C-c A r` first; check `ss -ltn \| grep 11434` |
+| Startup trace | `MY_DEBUG_DEVICE=1 emacs` |
+
+The startup messages `Deferring initialization of spice-hide-line-prefix…`
+and `Clearing removed files… / Processing modified files…` are normal
+(`spice-mode` autoloads and the org-roam DB sync).
 
 ---
 
-## Syncing Across Devices
+## Syncing
 
-- **Git** (`C-c g p` pull / `C-c g u` push): config files and Org KB files.
-- **Syncthing** (recommended for notes): real-time sync of `roam/`, `bib/`,
-  `archive/` between devices without going through GitHub.
-
-The `.gitignore` excludes: `.backups/`, `.autosaves/`, `org-roam.db`,
-`private.el`, generated `.tex` files, and `*.org_archive` files.
+- **Git** for this config and, optionally, the notes repo (`C-c g p` / `u`).
+- **Syncthing** for notes between devices. Keep `org-roam.db` out of sync; it is a local cache.
 
 ---
 
 ## License
 
-MIT. Open issues or PRs on GitHub for feedback.
+MIT
