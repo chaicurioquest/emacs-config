@@ -74,10 +74,27 @@
                         ("/inbox/[Gmail]/Trash"     . ?t)
                         ("/inbox/[Gmail]/Drafts"    . ?d)))))))
 
+    ;; Local tags (stored as X-Keywords in the Maildir file; NOT synced to Gmail).
+    ;; Press `a' on a message, choose "tag message", enter e.g. +work,+todo,-later.
+    ;; Search with tag:work.  Names mirror the Thunderbird tag list, lowercased
+    ;; without spaces/hyphens so mu queries stay simple.
+    (require 'mu4e-actions)
+    (setq mu4e-action-tags-header "X-Keywords"
+          mu4e-action-tags-completion-list
+          '("important" "work" "personal" "todo" "later" "admin" "career"
+            "customercare" "docs" "family" "geek" "home" "society" "insurance"
+            "investment" "invoices" "incometax" "jobs" "kids" "loan" "memories"
+            "research" "to-read" "training" "travel" "utilities"))
+    (add-to-list 'mu4e-headers-actions '("tag message" . mu4e-action-retag-message) t)
+    (add-to-list 'mu4e-view-actions    '("tag message" . mu4e-action-retag-message) t)
+
     (add-to-list 'mu4e-bookmarks
                  '(:name "All inboxes"
                    :query "maildir:/main/Inbox OR maildir:/inbox/Inbox"
                    :key ?a))
+    (add-to-list 'mu4e-bookmarks '(:name "To do"   :query "tag:todo"   :key ?T) t)
+    (add-to-list 'mu4e-bookmarks '(:name "To read" :query "tag:toread" :key ?R) t)
+    (add-to-list 'mu4e-bookmarks '(:name "Later"   :query "tag:later"  :key ?L) t)
 
     ;; Mail sync is done by mu4e itself: `mbsync gmail-main gmail-inbox' then
     ;; index, every `mu4e-update-interval' seconds and on U.
