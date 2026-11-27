@@ -27,6 +27,9 @@
         mu4e-update-interval        300
         ;; rename files on move so mbsync UIDs don't clash
         mu4e-change-filenames-when-moving t
+        ;; Gmail: `d' must only move to Bin/Trash. The default also sets the
+        ;; T flag, which mbsync expunges, leaving the mail only in All Mail.
+        mu4e-trash-without-flag t
         mu4e-headers-auto-update    nil
         mu4e-search-include-related t)
 
