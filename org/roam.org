@@ -29,7 +29,6 @@ Configure org-roam for Zettelkasten note-taking with unique IDs, backlinks, dail
 | Refile to tag targets | my-org-refile-to-tag-targets         | Refile to headings with :TAG_TARGET: (new: 2026-02-18)        | All      | C-c i R                                           |
 | Glossary acronyms     | org-glossary-mode                    | Autodetect/expand in Org; LaTeX export handling               | All      | Auto-enabled (hook)                               |
 | Bib integration       | citar-org-roam                       | Create/open notes for citations; Zotero sync                  | All      | C-c i n/N/C-n (via Citar)                         |
-| PDF annotations       | org-noter                            | Sync notes with PDF; fixes for winprops/location              | All      | C-c i p (open PDF + noter)                        |
 | Mail to Org           | mu4e-org-store-and-capture           | Capture emails as TODOs (laptop only)                         | Laptop   | C-c C-c (in mu4e-view)                            |
 | Alerts/Notifications  | org-alert/mu4e-alert                 | Device-aware; sanitized messages                              | All      | Auto (hooks/timers)                               |
 

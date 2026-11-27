@@ -6,7 +6,7 @@
 #+OPTIONS: toc:t num:nil
 #+PROPERTY: header-args :eval never-export
 #+CREATED: 2025-07-12
-#+LAST_MODIFIED: [2026-02-18 Wed 16:49]
+#+LAST_MODIFIED: [2026-11-27 Fri 12:37]
 
 * Purpose
 This Org-mode configuration is the single source for my Emacs 30 setup, designed to be:
@@ -47,8 +47,8 @@ This Org-mode configuration is the single source for my Emacs 30 setup, designed
 * ACTIVE Core Setup
 
 ** Debug startup
-#+BEGIN_SRC emacs-lisp
-(when (getenv "MY_DEBUG_DEVICE")
+#+BEGIN_SRC emacs-lisp 
+(when (getenv "MY_DEBUG2_DEVICE")
   (message "=== STARTING CONFIG ==="))
 #+END_SRC
 
@@ -167,9 +167,11 @@ This Org-mode configuration is the single source for my Emacs 30 setup, designed
   "Tangle only config.org → config.el (C-c t)."
   (interactive)
   (condition-case err
-      (progn
-        (org-babel-tangle-file (expand-file-name "config.org" user-emacs-directory))
-        (message "config.org tangled"))
+      (let ((el (expand-file-name "config.el" user-emacs-directory)))
+        (org-babel-tangle-file
+         (expand-file-name "config.org" user-emacs-directory) el "emacs-lisp")
+        (set-file-times el)
+        (message "config.org tangled → config.el"))
     (error (message "Failed to tangle config.org: %S" err))))
 
 (defun my/tangle-if-needed (org-file el-file)
@@ -280,8 +282,6 @@ Heavy/laptop-specific packages → =org/workflow.org=; Roam/bib → =org/roam.or
 | C-c i O       | citar-open-files                       | Open all attached files                        | Any mode             |
 | C-c i a       | my/open-pdf-and-note                   | Open PDF + start org-noter session             | Any mode             |
 | C-c i g       | my/open-pdf-and-note 'generic          | Same, generic (no special handling)            | Any mode             |
-| C-c i p       | my/pdf-insert-selection-to-note        | Insert selected PDF text into note             | pdf-view-mode        |
-| C-c i A       | org-noter-pdftools-insert-annotations  | Insert PDF annotations into note               | pdf-view-mode        |
 | C-c i b       | my/open-calibre-book-and-note          | Open Calibre book + note                       | Laptop only          |
 | C-c i s       | my/save-pdf-region-to-datestamp        | Save PDF region as image → insert in note     | pdf-view-mode        |
 | C-c i S       | my/save-pdf-region-to-datestamp (rect) | Rectangular region save → insert in note      | pdf-view-mode        |

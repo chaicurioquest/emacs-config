@@ -185,6 +185,16 @@ Run once after adding or changing any TAG_TARGET property."
          (nreverse headings-to-copy))
         (message "%s %d headings!" (if copy "Copied" "Refiled") (length headings-to-copy)))
      (warn "Could not find target %S" target-heading-id)))
+
+  (defun my-org-refile-to-tag-targets ()
+  "Refile tagged headings from current Org buffer (or inbox.org) to TAG_TARGET headings."
+  (interactive)
+  (let ((scope (if (and (derived-mode-p 'org-mode) buffer-file-name)
+                   'file                                         ; current org file if visiting one
+                 (list (expand-file-name "inbox.org"            ; fallback to inbox
+                                         my/notes-root-dir)))))
+    (dolist (rule my-org-refile-to-ids)
+      (my-org-refile-matches-to-heading (car rule) (cdr rule) scope))))
 #+END_SRC
 
 #+BEGIN_SRC emacs-lisp

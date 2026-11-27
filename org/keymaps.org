@@ -31,8 +31,6 @@ src block below.
 | C-c i O        | citar-open-files                                   | Open all attached files                                | Any mode       |
 | C-c i a        | my/open-pdf-and-note                               | Open bib PDF + start org-noter session                 | Any mode       |
 | C-c i g        | my/open-pdf-and-note-generic                       | Same, generic mode (no bib lookup)                     | Any mode       |
-| C-c i p        | my/pdf-insert-selection-to-note                    | Insert selected PDF text into note                     | pdf-view-mode  |
-| C-c i A        | org-noter-pdftools-insert-annotations              | Insert PDF annotations into note                       | pdf-view-mode  |
 | C-c i s        | my/pdf-screenshot-region-and-save                  | Save PDF region as image → insert                      | pdf-view-mode  |
 | C-c i S        | my/pdf-extract-whole-page-and-save                 | Save whole PDF page as image → insert                  | pdf-view-mode  |
 | C-c i b        | my/open-calibre-book-and-note                      | Open Calibre book + note                               | Laptop only    |
@@ -186,18 +184,12 @@ citar key lookup and using `my/select-pdf-project-or-browse' instead."
   (my/open-pdf-and-note 'generic))
 (define-key my/citar-map (kbd "g") #'my/open-pdf-and-note-generic)
 
-;; A and f genuinely need org-noter already loaded (they call its internals)
-(with-eval-after-load 'org-noter
-  (define-key my/citar-map (kbd "A") #'org-noter-pdftools-insert-annotations)
-  (define-key my/citar-map (kbd "f") #'my/fix-duplicated-noter-paths))
-
 ;; Glossary toggle
 (with-eval-after-load 'org-glossary
   (define-key my/citar-map (kbd "G") #'org-glossary-mode))
 
 ;; PDF view bindings — annotation, screenshot, search, TTS
 (with-eval-after-load 'pdf-view
-  (define-key pdf-view-mode-map (kbd "C-c i p")   #'my/pdf-insert-selection-to-note)
   (define-key pdf-view-mode-map (kbd "C-c i s")   #'my/pdf-screenshot-region-and-save)
   (define-key pdf-view-mode-map (kbd "C-c i S")   #'my/pdf-extract-whole-page-and-save)
   ;; TTS — C-c C-v prefix (safe: org-babel never runs in pdf-view-mode)

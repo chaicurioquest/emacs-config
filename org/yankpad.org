@@ -81,8 +81,6 @@ $0
 
 *** event: Workshop / training :src:
 
-*** event: Workshop / training :src:
-
 #+BEGIN_SRC org
 \* ${1:Event title} :event:${2:workshop}:
 :PROPERTIES:

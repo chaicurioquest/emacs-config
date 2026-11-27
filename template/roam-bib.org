@@ -1,14 +1,14 @@
 #+title: %s
-#+roam_aliases: %s
-#+roam_refs: cite:%s
 
 * Summary
-:properties:
-:author: %s
-:doi: %s
-:year: %s
-:noter_document: %s
-:id: %s
-:end:
+:PROPERTIES:
+:ROAM_ALIASES: %s
+:ROAM_REFS: @%s
+:AUTHOR: %s
+:DOI: %s
+:YEAR: %s
+:NOTER_DOCUMENT: %s
+:ID: %s
+:END:
 
 * Annotations
